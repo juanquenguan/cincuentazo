@@ -1,10 +1,12 @@
 package co.edu.univalle.cincuentazo.model;
 
+import co.edu.univalle.cincuentazo.exception.InvalidPlayException;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** Representa una partida: reparte manos, prepara la mesa y administra el mazo. */
+/** Prepara la partida y controla las jugadas y el turno actual. */
 public class Game {
 
     /** Cantidad de cartas que recibe cada jugador al iniciar. */
@@ -15,6 +17,8 @@ public class Game {
     private final Table table;
     private final HumanPlayer humanPlayer;
     private final List<Player> players = new ArrayList<>();
+    private int currentPlayerIndex;
+    private boolean waitingToDraw;
 
     /**
      * Crea una partida con la cantidad de oponentes seleccionada, reparte cuatro
@@ -62,6 +66,56 @@ public class Game {
         return machinePlayerCount;
     }
 
+    /** @return jugador que tiene el turno actual */
+    public Player getCurrentPlayer() {
+        return players.get(currentPlayerIndex);
+    }
+
+    /** @return true si el jugador ya jugó y debe tomar una carta */
+    public boolean isWaitingToDraw() {
+        return waitingToDraw;
+    }
+
+    /**
+     * Comprueba si una carta de la mano puede jugarse en el turno actual.
+     *
+     * @param player jugador que intenta jugar
+     * @param card carta elegida
+     * @param value valor elegido para la carta
+     * @return true si la jugada está permitida
+     */
+    public boolean canPlayCard(Player player, Card card, int value) {
+        return player == getCurrentPlayer() && !waitingToDraw && card != null
+                && player.getHand().contains(card) && table.canPlay(card, value);
+    }
+
+    /**
+     * Juega una carta del jugador actual y deja pendiente el robo del mazo.
+     *
+     * @param player jugador que realiza la jugada
+     * @param card carta elegida de su mano
+     * @param value valor elegido para la carta
+     * @throws InvalidPlayException si el turno o la carta no permiten la jugada
+     */
+    public void playCard(Player player, Card card, int value) throws InvalidPlayException {
+        if (!canPlayCard(player, card, value)) {
+            throw new InvalidPlayException("No puedes jugar esa carta con ese valor en este momento.");
+        }
+        table.playCard(card, value);
+        player.removeCard(card);
+        waitingToDraw = true;
+    }
+
+    /** @return true si el jugador actual tiene alguna carta que puede jugar */
+    public boolean hasPlayableCard() {
+        for (Card card : getCurrentPlayer().getHand()) {
+            if (table.canPlay(card, card.getValue())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** @return jugador humano de la partida */
     public HumanPlayer getHumanPlayer() {
         return humanPlayer;
@@ -77,7 +131,7 @@ public class Game {
         return deck;
     }
 
-    /** @return mesa con la carta inicial boca arriba */
+    /** @return mesa con la carta inicial y las cartas jugadas */
     public Table getTable() {
         return table;
     }

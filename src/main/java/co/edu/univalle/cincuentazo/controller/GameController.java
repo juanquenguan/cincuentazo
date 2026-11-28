@@ -1,13 +1,17 @@
 package co.edu.univalle.cincuentazo.controller;
 
+import co.edu.univalle.cincuentazo.exception.InvalidPlayException;
 import co.edu.univalle.cincuentazo.model.Card;
 import co.edu.univalle.cincuentazo.model.Game;
+import co.edu.univalle.cincuentazo.model.MachinePlayer;
 import co.edu.univalle.cincuentazo.model.Player;
+import co.edu.univalle.cincuentazo.model.Table;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
@@ -15,10 +19,12 @@ import javafx.scene.layout.VBox;
 
 import java.io.IOException;
 
-/** Muestra la mesa, el mazo y las manos de la partida iniciada. */
+/** Muestra la partida y atiende las jugadas del humano y de las máquinas. */
 public class GameController {
 
     private static final String CARD_BACK = "•";
+    private Game game;
+    private MachineTurnTask machineTask;
 
     @FXML
     private VBox players;
@@ -33,10 +39,40 @@ public class GameController {
     private Label deckCount;
 
     @FXML
+    private Label turnLabel;
+
+    @FXML
+    private Label statusLabel;
+
+    @FXML
+    private Label lastMove;
+
+    @FXML
+    private HBox aceOptions;
+
+    @FXML
+    private ComboBox<Integer> aceValue;
+
+    @FXML
     private Button backButton;
 
     @FXML
     private Label errorLabel;
+
+    /** Configura los dos valores que puede elegir el humano para un As. */
+    @FXML
+    private void initialize() {
+        aceValue.getItems().setAll(1, 10);
+        aceValue.setValue(1);
+    }
+
+    /** Actualiza las cartas disponibles cuando cambia el valor elegido para el As. */
+    @FXML
+    private void selectAceValue() {
+        if (game != null) {
+            updateView();
+        }
+    }
 
     /**
      * Vincula el modelo con la mesa y las manos visibles.
@@ -44,10 +80,49 @@ public class GameController {
      * @param game partida que se acaba de iniciar
      */
     public void setGame(Game game) {
-        Card initialCard = game.getTable().getInitialCard();
-        tableCard.setText(initialCard.getLabel());
-        tableSum.setText("Suma: " + game.getTable().getSum());
+        cancelMachineTurn();
+        this.game = game;
+        updateView();
+        startMachineTurn();
+    }
+
+    /** Actualiza la mesa, las manos y los controles según el turno actual. */
+    private void updateView() {
+        tableCard.setText(game.getTable().getTopCard().getLabel());
+        tableSum.setText(Integer.toString(game.getTable().getSum()));
         deckCount.setText(game.getDeck().size() + " cartas");
+        lastMove.setManaged(!lastMove.getText().isEmpty());
+        errorLabel.setVisible(false);
+        errorLabel.setManaged(false);
+
+        Player currentPlayer = game.getCurrentPlayer();
+        boolean humanTurn = currentPlayer == game.getHumanPlayer();
+        boolean hasAce = false;
+        for (Card card : game.getHumanPlayer().getHand()) {
+            if (card.isAce()) {
+                hasAce = true;
+                break;
+            }
+        }
+        boolean showAceOptions = humanTurn && !game.isWaitingToDraw() && hasAce;
+        aceOptions.setVisible(showAceOptions);
+        aceOptions.setManaged(showAceOptions);
+
+        if (humanTurn) {
+            turnLabel.setText("Tu turno");
+        } else {
+            turnLabel.setText("Turno de " + currentPlayer.getName());
+        }
+
+        if (game.isWaitingToDraw()) {
+            statusLabel.setText("Carta jugada. Falta tomar una carta del mazo.");
+        } else if (!game.hasPlayableCard()) {
+            statusLabel.setText("No hay cartas que se puedan jugar en este turno.");
+        } else if (humanTurn) {
+            statusLabel.setText("Elige una carta. La suma de la mesa no puede superar " + Table.MAX_SUM + ".");
+        } else {
+            statusLabel.setText(currentPlayer.getName() + " está eligiendo una carta.");
+        }
 
         players.getChildren().clear();
         for (Player player : game.getPlayers()) {
@@ -57,7 +132,7 @@ public class GameController {
     }
 
     /**
-     * Crea la fila de un jugador con sus cuatro cartas.
+     * Crea la fila del jugador y sus cartas, con botones para la mano humana.
      *
      * @param player jugador a mostrar
      * @param faceUp true para mostrar las cartas boca arriba
@@ -71,15 +146,116 @@ public class GameController {
         HBox hand = new HBox(8);
         hand.getStyleClass().add("player-hand");
         for (Card card : player.getHand()) {
-            Label label = new Label(faceUp ? card.getLabel() : CARD_BACK);
-            label.getStyleClass().add(faceUp ? "card-face" : "card-back");
-            if (!faceUp) {
+            if (faceUp) {
+                Button cardButton = new Button(card.getLabel());
+                cardButton.getStyleClass().add("card-face");
+                cardButton.setDisable(!game.canPlayCard(player, card, getHumanCardValue(card)));
+                cardButton.setOnAction(event -> playHumanCard(card));
+                hand.getChildren().add(cardButton);
+            } else {
+                Label label = new Label(CARD_BACK);
+                label.getStyleClass().add("card-back");
                 label.setTooltip(new Tooltip("Carta boca abajo"));
+                hand.getChildren().add(label);
             }
-            hand.getChildren().add(label);
         }
         container.getChildren().add(hand);
         return container;
+    }
+
+    /**
+     * Devuelve el valor elegido por el humano para la carta.
+     *
+     * @param card carta seleccionada
+     * @return valor del As seleccionado en la lista o el valor base de otra carta
+     */
+    private int getHumanCardValue(Card card) {
+        if (card.isAce()) {
+            return aceValue.getValue();
+        }
+        return card.getValue();
+    }
+
+    /**
+     * Juega la carta elegida por el humano con su valor correspondiente.
+     *
+     * @param card carta seleccionada
+     */
+    private void playHumanCard(Card card) {
+        int value = getHumanCardValue(card);
+        try {
+            game.playCard(game.getHumanPlayer(), card, value);
+            lastMove.setText("Jugaste " + card.getLabel() + " con valor " + value + ".");
+            updateView();
+        } catch (InvalidPlayException exception) {
+            showError(exception.getMessage());
+        }
+    }
+
+    /** Inicia la espera de una máquina en un hilo independiente. */
+    private void startMachineTurn() {
+        if (game.getCurrentPlayer() == game.getHumanPlayer() || game.isWaitingToDraw()
+                || !game.hasPlayableCard() || machineTask != null) {
+            return;
+        }
+
+        MachineTurnTask task = new MachineTurnTask();
+        machineTask = task;
+        task.setOnSucceeded(event -> {
+            if (machineTask == task) {
+                machineTask = null;
+                playMachineCard();
+            }
+        });
+        task.setOnFailed(event -> {
+            if (machineTask == task) {
+                machineTask = null;
+                showError("No se pudo completar el turno de la máquina.");
+            }
+        });
+
+        Thread thread = new Thread(task, "machine-turn");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /** Ejecuta la jugada de la máquina y actualiza la pantalla en el hilo de JavaFX. */
+    private void playMachineCard() {
+        MachinePlayer machine = (MachinePlayer) game.getCurrentPlayer();
+        Card card = machine.chooseCard(game.getTable());
+        if (card == null) {
+            updateView();
+            return;
+        }
+
+        int value = machine.chooseValue(card, game.getTable());
+        try {
+            game.playCard(machine, card, value);
+            lastMove.setText(machine.getName() + " jugó " + card.getLabel() + " con valor " + value + ".");
+            updateView();
+        } catch (InvalidPlayException exception) {
+            updateView();
+            showError(exception.getMessage());
+        }
+    }
+
+    /** Cancela la espera pendiente para impedir jugadas después de salir de la partida. */
+    private void cancelMachineTurn() {
+        if (machineTask != null) {
+            machineTask.cancel();
+            machineTask = null;
+        }
+    }
+
+    /**
+     * Muestra un error en la pantalla de juego.
+     *
+     * @param message mensaje que verá el usuario
+     */
+    private void showError(String message) {
+        errorLabel.setText(message);
+        errorLabel.setVisible(true);
+        errorLabel.setManaged(true);
     }
 
     /** Abre la pantalla inicial para seleccionar una nueva partida. */
@@ -89,12 +265,11 @@ public class GameController {
                 "/co/edu/univalle/cincuentazo/fxml/start-view.fxml"));
         try {
             Parent startView = loader.load();
+            cancelMachineTurn();
             Scene scene = backButton.getScene();
             scene.setRoot(startView);
         } catch (IOException exception) {
-            errorLabel.setText("No se pudo abrir el inicio. Intenta volver de nuevo.");
-            errorLabel.setVisible(true);
-            errorLabel.setManaged(true);
+            showError("No se pudo abrir el inicio. Intenta volver de nuevo.");
         }
     }
 }

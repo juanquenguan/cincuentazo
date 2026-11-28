@@ -131,6 +131,19 @@
     -fx-padding: 2px 0 0 0;
 }
 
+.game-scroll,
+.game-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.game-scroll {
+    -fx-padding: 0;
+}
+
+.button.card-face:hover {
+    -fx-border-color: #c14e26;
+}
+
 .error {
     -fx-text-fill: #a32e23;
     -fx-font-size: 14px;

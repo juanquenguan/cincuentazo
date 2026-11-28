@@ -42,6 +42,16 @@ public class Player {
         hand.addAll(Objects.requireNonNull(cards, "La lista de cartas no puede ser nula."));
     }
 
+    /**
+     * Retira una carta de la mano.
+     *
+     * @param card carta que se desea retirar
+     * @return true si la carta estaba en la mano y fue retirada
+     */
+    public boolean removeCard(Card card) {
+        return hand.remove(card);
+    }
+
     /** @return copia de las cartas de la mano, en el orden en que fueron recibidas */
     public List<Card> getHand() {
         return List.copyOf(hand);
