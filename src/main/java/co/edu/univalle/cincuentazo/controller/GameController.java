@@ -48,6 +48,9 @@ public class GameController {
     private Label lastMove;
 
     @FXML
+    private Button drawButton;
+
+    @FXML
     private HBox aceOptions;
 
     @FXML
@@ -97,6 +100,7 @@ public class GameController {
 
         Player currentPlayer = game.getCurrentPlayer();
         boolean humanTurn = currentPlayer == game.getHumanPlayer();
+        drawButton.setDisable(!humanTurn || !game.isWaitingToDraw());
         boolean hasAce = false;
         for (Card card : game.getHumanPlayer().getHand()) {
             if (card.isAce()) {
@@ -115,7 +119,11 @@ public class GameController {
         }
 
         if (game.isWaitingToDraw()) {
-            statusLabel.setText("Carta jugada. Falta tomar una carta del mazo.");
+            if (humanTurn) {
+                statusLabel.setText("Toma una carta del mazo para terminar tu turno.");
+            } else {
+                statusLabel.setText(currentPlayer.getName() + " está esperando para tomar una carta.");
+            }
         } else if (!game.hasPlayableCard()) {
             statusLabel.setText("No hay cartas que se puedan jugar en este turno.");
         } else if (humanTurn) {
@@ -192,19 +200,39 @@ public class GameController {
         }
     }
 
-    /** Inicia la espera de una máquina en un hilo independiente. */
+    /** Toma una carta para el humano y continúa con el siguiente turno. */
+    @FXML
+    private void drawCard() {
+        try {
+            game.drawCard(game.getHumanPlayer());
+            lastMove.setText("Tomaste una carta del mazo.");
+            updateView();
+            startMachineTurn();
+        } catch (IllegalStateException exception) {
+            showError(exception.getMessage());
+        }
+    }
+
+    /** Programa un hilo para jugar o un segundo hilo para tomar una carta. */
     private void startMachineTurn() {
-        if (game.getCurrentPlayer() == game.getHumanPlayer() || game.isWaitingToDraw()
-                || !game.hasPlayableCard() || machineTask != null) {
+        if (game.getCurrentPlayer() == game.getHumanPlayer() || machineTask != null) {
+            return;
+        }
+        if (!game.isWaitingToDraw() && !game.hasPlayableCard()) {
             return;
         }
 
+        boolean drawing = game.isWaitingToDraw();
         MachineTurnTask task = new MachineTurnTask();
         machineTask = task;
         task.setOnSucceeded(event -> {
             if (machineTask == task) {
                 machineTask = null;
-                playMachineCard();
+                if (drawing) {
+                    drawMachineCard();
+                } else {
+                    playMachineCard();
+                }
             }
         });
         task.setOnFailed(event -> {
@@ -214,7 +242,11 @@ public class GameController {
             }
         });
 
-        Thread thread = new Thread(task, "machine-turn");
+        String threadName = "machine-play";
+        if (drawing) {
+            threadName = "machine-draw";
+        }
+        Thread thread = new Thread(task, threadName);
         thread.setDaemon(true);
         thread.start();
     }
@@ -233,8 +265,22 @@ public class GameController {
             game.playCard(machine, card, value);
             lastMove.setText(machine.getName() + " jugó " + card.getLabel() + " con valor " + value + ".");
             updateView();
+            startMachineTurn();
         } catch (InvalidPlayException exception) {
             updateView();
+            showError(exception.getMessage());
+        }
+    }
+
+    /** Toma la carta de una máquina y programa al siguiente jugador. */
+    private void drawMachineCard() {
+        Player machine = game.getCurrentPlayer();
+        try {
+            game.drawCard(machine);
+            lastMove.setText(machine.getName() + " tomó una carta del mazo.");
+            updateView();
+            startMachineTurn();
+        } catch (IllegalStateException exception) {
             showError(exception.getMessage());
         }
     }

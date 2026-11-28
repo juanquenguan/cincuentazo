@@ -116,6 +116,34 @@ public class Game {
         return false;
     }
 
+    /**
+     * Repone la carta jugada y termina el turno del jugador actual.
+     *
+     * @param player jugador que debe tomar una carta
+     * @throws IllegalStateException si no corresponde robar o no hay cartas disponibles
+     */
+    public void drawCard(Player player) {
+        if (player != getCurrentPlayer() || !waitingToDraw) {
+            throw new IllegalStateException("Debes jugar una carta en tu turno antes de tomar otra.");
+        }
+
+        refillDeckIfEmpty();
+        Card card = deck.draw();
+        player.addCard(card);
+        refillDeckIfEmpty();
+        waitingToDraw = false;
+        currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+    }
+
+    /** Baraja las cartas anteriores de la mesa cuando el mazo se agota. */
+    private void refillDeckIfEmpty() {
+        if (deck.isEmpty()) {
+            List<Card> previousCards = table.takePreviousCards();
+            deck.addCardsToBottom(previousCards);
+            deck.shuffle();
+        }
+    }
+
     /** @return jugador humano de la partida */
     public HumanPlayer getHumanPlayer() {
         return humanPlayer;
@@ -131,7 +159,7 @@ public class Game {
         return deck;
     }
 
-    /** @return mesa con la carta inicial y las cartas jugadas */
+    /** @return mesa con sus cartas y la suma actual */
     public Table getTable() {
         return table;
     }

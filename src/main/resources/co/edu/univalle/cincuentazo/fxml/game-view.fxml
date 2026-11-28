@@ -35,6 +35,8 @@
                         <VBox spacing="8" alignment="CENTER">
                             <Label text="Mazo" styleClass="field-label"/>
                             <Label fx:id="deckCount" text="0 cartas" styleClass="card-back"/>
+                            <Button fx:id="drawButton" text="Tomar carta" disable="true"
+                                    onAction="#drawCard" styleClass="primary-button"/>
                         </VBox>
                     </FlowPane>
                     <Label fx:id="lastMove" wrapText="true"/>

@@ -4,7 +4,7 @@ import javafx.concurrent.Task;
 
 import java.util.Random;
 
-/** Espera dos o tres segundos en un hilo antes de la jugada de una máquina. */
+/** Espera dos o tres segundos en un hilo antes de una acción de la máquina. */
 public class MachineTurnTask extends Task<Void> {
 
     @Override

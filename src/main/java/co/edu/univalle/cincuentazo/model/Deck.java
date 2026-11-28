@@ -38,6 +38,17 @@ public class Deck {
     }
 
     /**
+     * Devuelve cartas al fondo del mazo.
+     *
+     * @param returnedCards cartas que se incorporan al mazo
+     * @throws NullPointerException si la lista o alguna carta es nula
+     */
+    public void addCardsToBottom(List<Card> returnedCards) {
+        List<Card> cardsToAdd = List.copyOf(returnedCards);
+        cards.addAll(0, cardsToAdd);
+    }
+
+    /**
      * Toma la carta superior del mazo.
      *
      * @return la carta tomada
