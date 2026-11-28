@@ -1,5 +1,54 @@
 package co.edu.univalle.cincuentazo.model;
 
-/** Representa a un jugador con su mano, su puntaje y su estado en la partida. */
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/** Representa a un jugador con su nombre y su mano de cartas. */
 public class Player {
+
+    private final String name;
+    private final List<Card> hand = new ArrayList<>();
+
+    /**
+     * Crea un jugador con nombre y mano vacía.
+     *
+     * @param name nombre que se muestra en la interfaz
+     */
+    public Player(String name) {
+        this.name = Objects.requireNonNull(name, "El nombre del jugador no puede ser nulo.");
+    }
+
+    /** @return nombre del jugador */
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * Agrega una carta a la mano del jugador.
+     *
+     * @param card carta recibida
+     */
+    public void addCard(Card card) {
+        hand.add(Objects.requireNonNull(card, "La carta no puede ser nula."));
+    }
+
+    /**
+     * Agrega varias cartas a la mano del jugador.
+     *
+     * @param cards cartas recibidas
+     */
+    public void addCards(List<Card> cards) {
+        hand.addAll(Objects.requireNonNull(cards, "La lista de cartas no puede ser nula."));
+    }
+
+    /** @return copia de las cartas de la mano, en el orden en que fueron recibidas */
+    public List<Card> getHand() {
+        return List.copyOf(hand);
+    }
+
+    /** @return cantidad de cartas en la mano */
+    public int getHandSize() {
+        return hand.size();
+    }
 }
