@@ -3,19 +3,37 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="co.edu.univalle.cincuentazo.controller.GameController"
            styleClass="background" stylesheets="@../css/game.css">
-    <padding><Insets top="32" right="32" bottom="32" left="32"/></padding>
-    <VBox alignment="CENTER_LEFT" spacing="20" maxWidth="420" maxHeight="-Infinity" styleClass="panel">
+    <padding><Insets top="24" right="32" bottom="24" left="32"/></padding>
+    <VBox alignment="CENTER_LEFT" spacing="16" maxWidth="700" maxHeight="-Infinity" styleClass="panel">
         <Label text="Partida iniciada" wrapText="true" styleClass="heading"/>
+
+        <HBox spacing="30" alignment="CENTER_LEFT" styleClass="table-area">
+            <VBox spacing="8" alignment="CENTER">
+                <Label text="Carta en la mesa" styleClass="field-label"/>
+                <Label fx:id="tableCard" text="-" styleClass="card-face table-card"/>
+            </VBox>
+            <VBox spacing="8" alignment="CENTER">
+                <Label text="Suma de la mesa" styleClass="field-label"/>
+                <Label fx:id="tableSum" text="0" styleClass="sum-label"/>
+            </VBox>
+            <VBox spacing="8" alignment="CENTER">
+                <Label text="Mazo" styleClass="field-label"/>
+                <Label fx:id="deckCount" text="0 cartas" styleClass="card-back"/>
+            </VBox>
+        </HBox>
+
         <VBox spacing="10">
             <Label text="Jugadores" styleClass="field-label"/>
             <VBox fx:id="players" spacing="12" styleClass="players"/>
         </VBox>
+
         <Button fx:id="backButton" text="Volver al inicio" onAction="#backToStart"
                 maxWidth="Infinity" styleClass="secondary-button"/>
         <Label fx:id="errorLabel" wrapText="true" visible="false" managed="false" styleClass="error"/>

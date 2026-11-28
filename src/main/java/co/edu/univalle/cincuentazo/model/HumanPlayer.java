@@ -1,5 +1,10 @@
 package co.edu.univalle.cincuentazo.model;
 
-/** Representa al jugador humano, que elige sus cartas desde la interfaz. */
-public class HumanPlayer {
+/** Representa al jugador humano, cuyas cartas se muestran boca arriba. */
+public class HumanPlayer extends Player {
+
+    /** Crea el jugador humano con el nombre "Tú". */
+    public HumanPlayer() {
+        super("Tú");
+    }
 }

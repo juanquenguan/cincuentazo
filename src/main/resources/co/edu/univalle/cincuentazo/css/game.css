@@ -88,6 +88,49 @@
     -fx-background-radius: 7px;
 }
 
+.table-area {
+    -fx-padding: 16px;
+    -fx-background-color: #edf1e8;
+    -fx-background-radius: 7px;
+}
+
+.card-face {
+    -fx-background-color: white;
+    -fx-border-color: #a9bbb0;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 10px;
+    -fx-font-weight: bold;
+    -fx-min-width: 44px;
+    -fx-alignment: center;
+}
+
+.table-card {
+    -fx-font-size: 22px;
+    -fx-border-color: #c14e26;
+}
+
+.card-back {
+    -fx-background-color: #1c7359;
+    -fx-text-fill: white;
+    -fx-border-color: #123c32;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 10px;
+    -fx-min-width: 44px;
+    -fx-alignment: center;
+}
+
+.sum-label {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c14e26;
+}
+
+.player-hand {
+    -fx-padding: 2px 0 0 0;
+}
+
 .error {
     -fx-text-fill: #a32e23;
     -fx-font-size: 14px;

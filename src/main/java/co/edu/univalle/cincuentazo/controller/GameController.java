@@ -1,21 +1,36 @@
 package co.edu.univalle.cincuentazo.controller;
 
+import co.edu.univalle.cincuentazo.model.Card;
 import co.edu.univalle.cincuentazo.model.Game;
+import co.edu.univalle.cincuentazo.model.Player;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import java.io.IOException;
 
-/** Muestra la partida iniciada y permite regresar a la selección de oponentes. */
+/** Muestra la mesa, el mazo y las manos de la partida iniciada. */
 public class GameController {
+
+    private static final String CARD_BACK = "•";
 
     @FXML
     private VBox players;
+
+    @FXML
+    private Label tableCard;
+
+    @FXML
+    private Label tableSum;
+
+    @FXML
+    private Label deckCount;
 
     @FXML
     private Button backButton;
@@ -24,18 +39,47 @@ public class GameController {
     private Label errorLabel;
 
     /**
-     * Vincula el modelo con la lista de participantes visible.
+     * Vincula el modelo con la mesa y las manos visibles.
      *
      * @param game partida que se acaba de iniciar
      */
     public void setGame(Game game) {
-        players.getChildren().clear();
-        players.getChildren().add(new Label("Tú"));
+        Card initialCard = game.getTable().getInitialCard();
+        tableCard.setText(initialCard.getLabel());
+        tableSum.setText("Suma: " + game.getTable().getSum());
+        deckCount.setText(game.getDeck().size() + " cartas");
 
-        int machinePlayerCount = game.getMachinePlayerCount();
-        for (int index = 1; index <= machinePlayerCount; index++) {
-            players.getChildren().add(new Label("Máquina " + index));
+        players.getChildren().clear();
+        for (Player player : game.getPlayers()) {
+            boolean faceUp = player == game.getHumanPlayer();
+            players.getChildren().add(createPlayerView(player, faceUp));
         }
+    }
+
+    /**
+     * Crea la fila de un jugador con sus cuatro cartas.
+     *
+     * @param player jugador a mostrar
+     * @param faceUp true para mostrar las cartas boca arriba
+     * @return nodo con el nombre y la mano del jugador
+     */
+    private VBox createPlayerView(Player player, boolean faceUp) {
+        VBox container = new VBox(6);
+        container.getChildren().add(new Label(
+                player.getName() + " (" + player.getHandSize() + " cartas)"));
+
+        HBox hand = new HBox(8);
+        hand.getStyleClass().add("player-hand");
+        for (Card card : player.getHand()) {
+            Label label = new Label(faceUp ? card.getLabel() : CARD_BACK);
+            label.getStyleClass().add(faceUp ? "card-face" : "card-back");
+            if (!faceUp) {
+                label.setTooltip(new Tooltip("Carta boca abajo"));
+            }
+            hand.getChildren().add(label);
+        }
+        container.getChildren().add(hand);
+        return container;
     }
 
     /** Abre la pantalla inicial para seleccionar una nueva partida. */
