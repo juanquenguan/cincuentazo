@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Pruebas de la preparación de la partida y de las jugadas. */
+/** Pruebas de la preparación, las jugadas y el robo de cartas. */
 class GameTest {
 
     @Test
@@ -238,5 +238,190 @@ class GameTest {
         assertEquals(1, game.getTable().getPlayedCards().size());
         assertEquals(previousSum, game.getTable().getSum());
         assertFalse(game.isWaitingToDraw());
+    }
+
+    @Test
+    void drawingRestoresFourCardsAndPassesTheTurn() throws InvalidPlayException {
+        Game game = new Game(1, new Random(7));
+        Player human = game.getHumanPlayer();
+        Card card = human.getHand().get(0);
+        int previousDeckSize = game.getDeck().size();
+        game.playCard(human, card, card.getValue());
+        int sumAfterPlaying = game.getTable().getSum();
+
+        game.drawCard(human);
+
+        assertEquals(4, human.getHandSize());
+        assertEquals(previousDeckSize - 1, game.getDeck().size());
+        assertEquals(game.getPlayers().get(1), game.getCurrentPlayer());
+        assertFalse(game.isWaitingToDraw());
+        assertEquals(card, game.getTable().getTopCard());
+        assertEquals(sumAfterPlaying, game.getTable().getSum());
+    }
+
+    @Test
+    void drawingBeforePlayingOrTwiceInATurnIsRejected() throws InvalidPlayException {
+        Game game = new Game(1, new Random(7));
+        Player human = game.getHumanPlayer();
+        int initialDeckSize = game.getDeck().size();
+        assertThrows(IllegalStateException.class, () -> game.drawCard(human));
+        assertEquals(initialDeckSize, game.getDeck().size());
+
+        Card card = human.getHand().get(0);
+        game.playCard(human, card, card.getValue());
+        game.drawCard(human);
+
+        assertThrows(IllegalStateException.class, () -> game.drawCard(human));
+        assertEquals(4, human.getHandSize());
+        assertEquals(initialDeckSize - 1, game.getDeck().size());
+    }
+
+    @Test
+    void onlyTheCurrentPlayerCanDraw() throws InvalidPlayException {
+        Game game = new Game(1, new Random(7));
+        Player human = game.getHumanPlayer();
+        Card card = human.getHand().get(0);
+        game.playCard(human, card, card.getValue());
+
+        assertThrows(IllegalStateException.class, () -> game.drawCard(game.getPlayers().get(1)));
+
+        assertEquals(human, game.getCurrentPlayer());
+        assertTrue(game.isWaitingToDraw());
+        assertEquals(3, human.getHandSize());
+    }
+
+    @Test
+    void completeRoundsReturnToTheHumanAndPreserveAllFiftyTwoCards() throws InvalidPlayException {
+        for (int machineCount = 1; machineCount <= 3; machineCount++) {
+            Game game = new Game(machineCount, new Random(7));
+            for (Player player : game.getPlayers()) {
+                assertEquals(player, game.getCurrentPlayer());
+                Card card = player.getHand().get(0);
+                game.playCard(player, card, card.getValue());
+                game.drawCard(player);
+            }
+
+            Set<Card> allCards = new HashSet<>(game.getTable().getPlayedCards());
+            int cardCount = game.getTable().getPlayedCards().size();
+            for (Player player : game.getPlayers()) {
+                assertEquals(4, player.getHandSize());
+                allCards.addAll(player.getHand());
+                cardCount += player.getHandSize();
+            }
+            cardCount += game.getDeck().size();
+            allCards.addAll(game.getDeck().deal(game.getDeck().size()));
+
+            assertEquals(52, cardCount);
+            assertEquals(52, allCards.size());
+            assertEquals(game.getHumanPlayer(), game.getCurrentPlayer());
+            assertFalse(game.isWaitingToDraw());
+        }
+    }
+
+    @Test
+    void anEmptyDeckShufflesPreviousCardsAndPreservesTheTopCardAndSum() throws InvalidPlayException {
+        CountingRandom random = new CountingRandom();
+        Game game = new Game(1, random);
+        List<Card> outsideCards = game.getDeck().deal(game.getDeck().size());
+        Card extraCard = outsideCards.remove(0);
+        game.getTable().playCard(extraCard, extraCard.getValue());
+        Card initialCard = game.getTable().getInitialCard();
+        Player human = game.getHumanPlayer();
+        Card playedCard = human.getHand().get(0);
+        game.playCard(human, playedCard, playedCard.getValue());
+        int sumBeforeDrawing = game.getTable().getSum();
+        int randomCallsBeforeDrawing = random.calls;
+
+        game.drawCard(human);
+
+        assertEquals(4, human.getHandSize());
+        assertEquals(List.of(playedCard), game.getTable().getPlayedCards());
+        assertEquals(sumBeforeDrawing, game.getTable().getSum());
+        assertEquals(1, game.getDeck().size());
+        assertTrue(random.calls > randomCallsBeforeDrawing);
+        Card drawnCard = human.getHand().get(3);
+        assertTrue(Set.of(initialCard, extraCard).contains(drawnCard));
+
+        Set<Card> allCards = new HashSet<>(outsideCards);
+        allCards.addAll(game.getTable().getPlayedCards());
+        for (Player player : game.getPlayers()) {
+            allCards.addAll(player.getHand());
+        }
+        allCards.add(game.getDeck().draw());
+        assertEquals(52, allCards.size());
+    }
+
+    @Test
+    void drawingTheLastCardImmediatelyRefillsTheDeck() throws InvalidPlayException {
+        Game game = new Game(1, new Random(7));
+        List<Card> outsideCards = game.getDeck().deal(game.getDeck().size());
+        Card lastCard = outsideCards.remove(0);
+        game.getDeck().addCardsToBottom(List.of(lastCard));
+        Card initialCard = game.getTable().getInitialCard();
+        Player human = game.getHumanPlayer();
+        Card playedCard = human.getHand().get(0);
+        game.playCard(human, playedCard, playedCard.getValue());
+        int sumBeforeDrawing = game.getTable().getSum();
+
+        game.drawCard(human);
+
+        assertTrue(human.getHand().contains(lastCard));
+        assertEquals(4, human.getHandSize());
+        assertEquals(1, game.getDeck().size());
+        assertEquals(initialCard, game.getDeck().draw());
+        assertEquals(List.of(playedCard), game.getTable().getPlayedCards());
+        assertEquals(sumBeforeDrawing, game.getTable().getSum());
+    }
+
+    @Test
+    void drawingWithoutAvailableCardsKeepsTheHandAndTurnUnchanged() throws InvalidPlayException {
+        Game game = new Game(1, new Random(7));
+        Player human = game.getHumanPlayer();
+        Card card = human.getHand().get(0);
+        game.playCard(human, card, card.getValue());
+        game.getDeck().deal(game.getDeck().size());
+        game.getTable().takePreviousCards();
+        int sumBeforeDrawing = game.getTable().getSum();
+
+        assertThrows(IllegalStateException.class, () -> game.drawCard(human));
+
+        assertEquals(human, game.getCurrentPlayer());
+        assertTrue(game.isWaitingToDraw());
+        assertEquals(3, human.getHandSize());
+        assertEquals(card, game.getTable().getTopCard());
+        assertEquals(sumBeforeDrawing, game.getTable().getSum());
+    }
+
+    @Test
+    void takingPreviousCardsKeepsTheChosenAceValueInTheSum() throws InvalidPlayException {
+        Card initialCard = new Card(Card.Suit.SPADES, Card.Rank.TEN);
+        Table table = new Table(initialCard);
+        Card jack = new Card(Card.Suit.HEARTS, Card.Rank.JACK);
+        table.playCard(jack, -10);
+        Card ace = new Card(Card.Suit.HEARTS, Card.Rank.ACE);
+        table.playCard(ace, 10);
+
+        List<Card> previousCards = table.takePreviousCards();
+
+        assertEquals(List.of(initialCard, jack), previousCards);
+        assertEquals(List.of(ace), table.getPlayedCards());
+        assertEquals(10, table.getSum());
+        assertTrue(table.takePreviousCards().isEmpty());
+        assertEquals(ace, table.getTopCard());
+        assertEquals(10, table.getSum());
+    }
+
+    private static class CountingRandom extends Random {
+        private int calls;
+
+        CountingRandom() {
+            super(7);
+        }
+
+        @Override
+        public int nextInt(int bound) {
+            calls++;
+            return super.nextInt(bound);
+        }
     }
 }

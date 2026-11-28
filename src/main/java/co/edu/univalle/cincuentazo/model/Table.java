@@ -65,9 +65,23 @@ public class Table {
         sum += value;
     }
 
-    /** @return copia de las cartas boca arriba, incluida la inicial */
+    /** @return copia de las cartas que permanecen en la mesa */
     public List<Card> getPlayedCards() {
         return List.copyOf(playedCards);
+    }
+
+    /**
+     * Retira las cartas anteriores y conserva la última carta y la suma actual.
+     *
+     * @return cartas disponibles para volver al mazo
+     */
+    public List<Card> takePreviousCards() {
+        List<Card> previousCards = new ArrayList<>(playedCards);
+        previousCards.remove(previousCards.size() - 1);
+        Card topCard = getTopCard();
+        playedCards.clear();
+        playedCards.add(topCard);
+        return previousCards;
     }
 
     /** @return suma actual de la mesa */
