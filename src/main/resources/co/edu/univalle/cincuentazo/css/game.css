@@ -1,0 +1,94 @@
+.root {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 16px;
+}
+
+.background {
+    -fx-background-color: #123c32;
+}
+
+.panel {
+    -fx-background-color: #fffaf0;
+    -fx-background-radius: 18px;
+    -fx-padding: 36px;
+    -fx-effect: dropshadow(gaussian, #08251f66, 28, 0, 0, 10);
+}
+
+.label {
+    -fx-text-fill: #173c32;
+}
+
+.title {
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+}
+
+.heading {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+}
+
+.description {
+    -fx-text-fill: #52665d;
+    -fx-line-spacing: 3px;
+}
+
+.field-label {
+    -fx-font-weight: bold;
+}
+
+.combo-box {
+    -fx-background-color: white;
+    -fx-border-color: #a9bbb0;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-padding: 8px;
+}
+
+.combo-box:focused {
+    -fx-border-color: #1c7359;
+}
+
+.button {
+    -fx-padding: 13px 18px;
+    -fx-background-radius: 7px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.primary-button {
+    -fx-background-color: #c14e26;
+    -fx-text-fill: white;
+}
+
+.primary-button:hover {
+    -fx-background-color: #a73f1c;
+}
+
+.button:focused {
+    -fx-effect: dropshadow(gaussian, #1c7359, 5, 0.4, 0, 0);
+}
+
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.secondary-button {
+    -fx-background-color: #dce9df;
+    -fx-text-fill: #173c32;
+}
+
+.secondary-button:hover {
+    -fx-background-color: #c8dccd;
+}
+
+.players {
+    -fx-padding: 16px;
+    -fx-background-color: #edf1e8;
+    -fx-background-radius: 7px;
+}
+
+.error {
+    -fx-text-fill: #a32e23;
+    -fx-font-size: 14px;
+}

@@ -12,7 +12,9 @@ Implementar el juego de cartas **Cincuentazo** en JavaFX usando el patrón MVC: 
 
 ## Estado actual
 
-Parte 1 del plan: proyecto base creado con Maven + JavaFX. La clase `Main` abre una ventana en blanco para confirmar que JavaFX funciona. Las clases del modelo están declaradas (con Javadoc) pero aún sin lógica; se implementarán en las historias HU-1 a HU-6.
+HU-1 implementada: la pantalla inicial permite seleccionar 1, 2 o 3 jugadores máquina. Al seleccionar una cantidad se habilita **Iniciar partida**, que crea el modelo `Game` y muestra los participantes. **Volver al inicio** permite elegir otra configuración. Las vistas usan FXML y CSS, y los controladores conectan la interfaz con el modelo siguiendo MVC.
+
+El reparto de cartas, los turnos y las reglas del juego corresponden a las historias HU-2 a HU-6 y están pendientes.
 
 ## Requisitos
 
@@ -52,9 +54,10 @@ Las tres clases de pruebas previstas son `CardTest`, `DeckTest` y `GameTest`, en
 
 ```text
 src/main/java/co/edu/univalle/cincuentazo/
-├── Main.java              # entrada de la aplicación (ventana en blanco)
+├── Main.java              # entrada de la aplicación
 ├── model/                 # Card, Deck, Player, HumanPlayer, MachinePlayer, Table, Game
 ├── view/                  # pantallas de inicio y de juego
+│   └── CincuentazoApp.java # crea la ventana principal
 ├── controller/            # controladores JavaFX
 └── exception/             # excepciones propias
 src/main/resources/co/edu/univalle/cincuentazo/
