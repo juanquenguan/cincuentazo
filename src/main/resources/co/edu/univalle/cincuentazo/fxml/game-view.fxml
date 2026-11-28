@@ -2,7 +2,10 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -11,28 +14,41 @@
            fx:controller="co.edu.univalle.cincuentazo.controller.GameController"
            styleClass="background" stylesheets="@../css/game.css">
     <padding><Insets top="24" right="32" bottom="24" left="32"/></padding>
-    <VBox alignment="CENTER_LEFT" spacing="16" maxWidth="700" maxHeight="-Infinity" styleClass="panel">
-        <Label text="Partida iniciada" wrapText="true" styleClass="heading"/>
+    <VBox alignment="CENTER_LEFT" spacing="16" minHeight="0" maxWidth="700" styleClass="panel">
+        <Label text="Cincuentazo" wrapText="true" styleClass="heading"/>
+        <Label fx:id="turnLabel" wrapText="true" styleClass="field-label"/>
 
-        <HBox spacing="30" alignment="CENTER_LEFT" styleClass="table-area">
-            <VBox spacing="8" alignment="CENTER">
-                <Label text="Carta en la mesa" styleClass="field-label"/>
-                <Label fx:id="tableCard" text="-" styleClass="card-face table-card"/>
-            </VBox>
-            <VBox spacing="8" alignment="CENTER">
-                <Label text="Suma de la mesa" styleClass="field-label"/>
-                <Label fx:id="tableSum" text="0" styleClass="sum-label"/>
-            </VBox>
-            <VBox spacing="8" alignment="CENTER">
-                <Label text="Mazo" styleClass="field-label"/>
-                <Label fx:id="deckCount" text="0 cartas" styleClass="card-back"/>
-            </VBox>
-        </HBox>
-
-        <VBox spacing="10">
-            <Label text="Jugadores" styleClass="field-label"/>
-            <VBox fx:id="players" spacing="12" styleClass="players"/>
-        </VBox>
+        <ScrollPane fx:id="gameScroll" fitToWidth="true" hbarPolicy="NEVER"
+                    minHeight="0" VBox.vgrow="ALWAYS" styleClass="game-scroll">
+            <content>
+                <VBox spacing="16">
+                    <Label fx:id="statusLabel" wrapText="true"/>
+                    <FlowPane hgap="24" vgap="16" styleClass="table-area">
+                        <VBox spacing="8" alignment="CENTER">
+                            <Label text="Carta en la mesa" styleClass="field-label"/>
+                            <Label fx:id="tableCard" text="-" styleClass="card-face,table-card"/>
+                        </VBox>
+                        <VBox spacing="8" alignment="CENTER">
+                            <Label text="Suma de la mesa" styleClass="field-label"/>
+                            <Label fx:id="tableSum" text="0" styleClass="sum-label"/>
+                        </VBox>
+                        <VBox spacing="8" alignment="CENTER">
+                            <Label text="Mazo" styleClass="field-label"/>
+                            <Label fx:id="deckCount" text="0 cartas" styleClass="card-back"/>
+                        </VBox>
+                    </FlowPane>
+                    <Label fx:id="lastMove" wrapText="true"/>
+                    <HBox fx:id="aceOptions" spacing="8" alignment="CENTER_LEFT" visible="false" managed="false">
+                        <Label text="Valor del As"/>
+                        <ComboBox fx:id="aceValue" accessibleText="Valor del As" onAction="#selectAceValue"/>
+                    </HBox>
+                    <VBox spacing="10">
+                        <Label text="Jugadores" styleClass="field-label"/>
+                        <VBox fx:id="players" spacing="12" styleClass="players"/>
+                    </VBox>
+                </VBox>
+            </content>
+        </ScrollPane>
 
         <Button fx:id="backButton" text="Volver al inicio" onAction="#backToStart"
                 maxWidth="Infinity" styleClass="secondary-button"/>

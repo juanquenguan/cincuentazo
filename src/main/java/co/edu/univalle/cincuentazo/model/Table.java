@@ -1,11 +1,16 @@
 package co.edu.univalle.cincuentazo.model;
 
+import co.edu.univalle.cincuentazo.exception.InvalidPlayException;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /** Representa la mesa con la carta inicial, las cartas jugadas y la suma acumulada. */
 public class Table {
+
+    /** Suma máxima permitida en la mesa. */
+    public static final int MAX_SUM = 50;
 
     private final Card initialCard;
     private final List<Card> playedCards = new ArrayList<>();
@@ -30,6 +35,34 @@ public class Table {
     /** @return última carta colocada boca arriba sobre la mesa */
     public Card getTopCard() {
         return playedCards.get(playedCards.size() - 1);
+    }
+
+    /**
+     * Comprueba el valor elegido y el límite de la mesa.
+     *
+     * @param card carta que se desea jugar
+     * @param value valor elegido para esa carta
+     * @return true si el valor corresponde a la carta y la suma respeta el máximo
+     */
+    public boolean canPlay(Card card, int value) {
+        Objects.requireNonNull(card, "La carta no puede ser nula.");
+        boolean validValue = value == card.getValue() || value == card.getAlternativeValue();
+        return validValue && sum + value <= MAX_SUM;
+    }
+
+    /**
+     * Coloca una carta sobre la anterior y actualiza la suma.
+     *
+     * @param card carta que se juega
+     * @param value valor elegido para esa carta
+     * @throws InvalidPlayException si el valor es inválido o la suma supera 50
+     */
+    public void playCard(Card card, int value) throws InvalidPlayException {
+        if (!canPlay(card, value)) {
+            throw new InvalidPlayException("La carta debe usar un valor válido y la suma no puede superar " + MAX_SUM + ".");
+        }
+        playedCards.add(card);
+        sum += value;
     }
 
     /** @return copia de las cartas boca arriba, incluida la inicial */
