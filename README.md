@@ -12,7 +12,7 @@ Implementar el juego de cartas **Cincuentazo** en JavaFX usando el patrón MVC: 
 
 ## Estado actual
 
-HU-1 HU-2 implementadas. La pantalla inicial permite seleccionar 1, 2 o 3 jugadores máquina; al iniciar se crea una partida que reparte 4 cartas a cada jugador y coloca una carta boca arriba en la mesa. La pantalla de juego muestra la mano del humano boca arriba, las manos de las máquinas boca abajo, la carta inicial, la suma de la mesa y las cartas restantes del mazo. **Volver al inicio** permite elegir otra configuración.
+HU-1 HU-2 HU-3 HU-4 implementadas. La pantalla inicial permite seleccionar 1, 2 o 3 jugadores máquina; al iniciar se crea una partida que reparte 4 cartas a cada jugador y coloca una carta boca arriba en la mesa. La pantalla de juego muestra la mano del humano boca arriba, las manos de las máquinas boca abajo, la carta inicial, la suma de la mesa y las cartas restantes del mazo. **Volver al inicio** permite elegir otra configuración.
 
 
 
