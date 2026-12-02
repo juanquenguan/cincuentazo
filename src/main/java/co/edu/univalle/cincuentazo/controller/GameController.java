@@ -42,6 +42,9 @@ public class GameController {
     private Label turnLabel;
 
     @FXML
+    private Label resultLabel;
+
+    @FXML
     private Label statusLabel;
 
     @FXML
@@ -98,6 +101,39 @@ public class GameController {
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
 
+        if (game.isGameOver()) {
+            showGameOver();
+        } else {
+            resultLabel.setVisible(false);
+            resultLabel.setManaged(false);
+            updateTurnControls();
+        }
+
+        players.getChildren().clear();
+        for (Player player : game.getPlayers()) {
+            boolean faceUp = player == game.getHumanPlayer();
+            players.getChildren().add(createPlayerView(player, faceUp));
+        }
+    }
+
+    /** Detiene los turnos de máquina y declara al ganador de la partida. */
+    private void showGameOver() {
+        cancelMachineTurn();
+        Player winner = game.getWinner();
+        boolean humanWon = winner == game.getHumanPlayer();
+
+        turnLabel.setText("Fin del juego");
+        statusLabel.setText("Solo queda un jugador en juego.");
+        resultLabel.setText(humanWon ? "¡Ganaste!" : "¡Ganó " + winner.getName() + "!");
+        resultLabel.setVisible(true);
+        resultLabel.setManaged(true);
+        drawButton.setDisable(true);
+        aceOptions.setVisible(false);
+        aceOptions.setManaged(false);
+    }
+
+    /** Actualiza los controles y mensajes durante un turno normal. */
+    private void updateTurnControls() {
         Player currentPlayer = game.getCurrentPlayer();
         boolean humanTurn = currentPlayer == game.getHumanPlayer();
         drawButton.setDisable(!humanTurn || !game.isWaitingToDraw());
@@ -130,12 +166,6 @@ public class GameController {
             statusLabel.setText("Elige una carta. La suma de la mesa no puede superar " + Table.MAX_SUM + ".");
         } else {
             statusLabel.setText(currentPlayer.getName() + " está eligiendo una carta.");
-        }
-
-        players.getChildren().clear();
-        for (Player player : game.getPlayers()) {
-            boolean faceUp = player == game.getHumanPlayer();
-            players.getChildren().add(createPlayerView(player, faceUp));
         }
     }
 
@@ -221,7 +251,7 @@ public class GameController {
         if (game.getCurrentPlayer() == game.getHumanPlayer() || machineTask != null) {
             return;
         }
-        if (game.getCurrentPlayer().isEliminated() || game.getActivePlayerCount() <= 1) {
+        if (game.isGameOver() || game.getCurrentPlayer().isEliminated()) {
             return;
         }
         if (!game.isWaitingToDraw() && !game.hasPlayableCard()) {

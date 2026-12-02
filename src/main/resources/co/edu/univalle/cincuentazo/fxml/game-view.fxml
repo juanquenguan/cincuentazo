@@ -17,6 +17,7 @@
     <VBox alignment="CENTER_LEFT" spacing="16" minHeight="0" maxWidth="700" styleClass="panel">
         <Label text="Cincuentazo" wrapText="true" styleClass="heading"/>
         <Label fx:id="turnLabel" wrapText="true" styleClass="field-label"/>
+        <Label fx:id="resultLabel" wrapText="true" visible="false" managed="false" styleClass="result"/>
 
         <ScrollPane fx:id="gameScroll" fitToWidth="true" hbarPolicy="NEVER"
                     minHeight="0" VBox.vgrow="ALWAYS" styleClass="game-scroll">
