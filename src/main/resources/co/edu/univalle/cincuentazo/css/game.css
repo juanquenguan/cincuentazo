@@ -127,6 +127,12 @@
     -fx-text-fill: #c14e26;
 }
 
+.result {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c14e26;
+}
+
 .player-hand {
     -fx-padding: 2px 0 0 0;
 }

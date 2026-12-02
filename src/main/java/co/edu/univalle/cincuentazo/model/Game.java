@@ -85,8 +85,8 @@ public class Game {
      * @return true si la jugada está permitida
      */
     public boolean canPlayCard(Player player, Card card, int value) {
-        return player == getCurrentPlayer() && !player.isEliminated() && !waitingToDraw
-                && card != null && player.getHand().contains(card)
+        return !isGameOver() && player == getCurrentPlayer() && !player.isEliminated()
+                && !waitingToDraw && card != null && player.getHand().contains(card)
                 && table.canPlay(card, value);
     }
 
@@ -109,6 +109,9 @@ public class Game {
 
     /** @return true si el jugador actual tiene alguna carta que puede jugar */
     public boolean hasPlayableCard() {
+        if (isGameOver()) {
+            return false;
+        }
         Player currentPlayer = getCurrentPlayer();
         if (currentPlayer.isEliminated()) {
             return false;
@@ -128,6 +131,9 @@ public class Game {
      * @throws IllegalStateException si no corresponde robar o no hay cartas disponibles
      */
     public void drawCard(Player player) {
+        if (isGameOver()) {
+            throw new IllegalStateException("La partida ya terminó.");
+        }
         if (player != getCurrentPlayer() || !waitingToDraw) {
             throw new IllegalStateException("Debes jugar una carta en tu turno antes de tomar otra.");
         }
@@ -148,7 +154,7 @@ public class Game {
      */
     private void advanceTurn() {
         waitingToDraw = false;
-        if (getActivePlayerCount() <= 1) {
+        if (isGameOver()) {
             return;
         }
         currentPlayerIndex = nextActivePlayerIndex(currentPlayerIndex);
@@ -199,6 +205,28 @@ public class Game {
             }
         }
         return activePlayers;
+    }
+
+    /** @return true si la partida terminó porque solo queda un jugador activo */
+    public boolean isGameOver() {
+        return getActivePlayerCount() <= 1;
+    }
+
+    /**
+     * Devuelve al jugador que ganó la partida.
+     *
+     * @return único jugador activo, o null si la partida continúa
+     */
+    public Player getWinner() {
+        if (!isGameOver()) {
+            return null;
+        }
+        for (Player player : players) {
+            if (!player.isEliminated()) {
+                return player;
+            }
+        }
+        return null;
     }
 
     /** Baraja las cartas anteriores de la mesa cuando el mazo se agota. */

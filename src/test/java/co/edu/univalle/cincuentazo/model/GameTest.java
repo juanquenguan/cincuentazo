@@ -432,6 +432,8 @@ class GameTest {
         assertTrue(machine.getHand().isEmpty());
         assertEquals(1, game.getActivePlayerCount());
         assertEquals(human, game.getCurrentPlayer());
+        assertTrue(game.isGameOver());
+        assertEquals(human, game.getWinner());
         assertEquals(deckSizeBeforeTurn - 1 + machineCards.size(), game.getDeck().size());
 
         List<Card> remainingDeck = game.getDeck().deal(game.getDeck().size());
@@ -449,6 +451,9 @@ class GameTest {
         Player machine2 = game.getPlayers().get(2);
         Player machine3 = game.getPlayers().get(3);
         raiseTableToFifty(game);
+
+        assertFalse(game.isGameOver());
+        assertNull(game.getWinner());
 
         Card humanNine = new Card(Card.Suit.HEARTS, Card.Rank.NINE);
         setHand(human, List.of(humanNine));
@@ -468,6 +473,8 @@ class GameTest {
         assertTrue(machine2.getHand().isEmpty());
         assertEquals(machine3, game.getCurrentPlayer());
         assertEquals(2, game.getActivePlayerCount());
+        assertFalse(game.isGameOver());
+        assertNull(game.getWinner());
         assertEquals(deckSizeBeforeTurn - 1 + 8, game.getDeck().size());
 
         setHand(human, List.of(new Card(Card.Suit.DIAMONDS, Card.Rank.NINE)));
@@ -504,7 +511,33 @@ class GameTest {
         assertTrue(human.getHand().isEmpty());
         assertEquals(machine, game.getCurrentPlayer());
         assertEquals(1, game.getActivePlayerCount());
+        assertTrue(game.isGameOver());
+        assertEquals(machine, game.getWinner());
         assertEquals(deckSizeBeforeTurns - 2 + 4, game.getDeck().size());
+    }
+
+    @Test
+    void noPlayOrDrawIsAllowedAfterGameOver() throws InvalidPlayException {
+        Game game = new Game(1, new Random(7));
+        Player human = game.getHumanPlayer();
+        Player machine = game.getPlayers().get(1);
+        raiseTableToFifty(game);
+
+        Card nine = new Card(Card.Suit.HEARTS, Card.Rank.NINE);
+        setHand(human, List.of(nine));
+        setHand(machine, cardsWithValue(10, 4));
+
+        game.playCard(human, nine, nine.getValue());
+        game.drawCard(human);
+
+        assertTrue(game.isGameOver());
+        assertEquals(human, game.getWinner());
+        assertFalse(game.hasPlayableCard());
+
+        Card card = human.getHand().get(0);
+        assertThrows(InvalidPlayException.class,
+                () -> game.playCard(human, card, card.getValue()));
+        assertThrows(IllegalStateException.class, () -> game.drawCard(human));
     }
 
     private static void raiseTableToFifty(Game game) throws InvalidPlayException {
