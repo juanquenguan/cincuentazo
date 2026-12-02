@@ -85,8 +85,9 @@ public class Game {
      * @return true si la jugada está permitida
      */
     public boolean canPlayCard(Player player, Card card, int value) {
-        return player == getCurrentPlayer() && !waitingToDraw && card != null
-                && player.getHand().contains(card) && table.canPlay(card, value);
+        return player == getCurrentPlayer() && !player.isEliminated() && !waitingToDraw
+                && card != null && player.getHand().contains(card)
+                && table.canPlay(card, value);
     }
 
     /**
@@ -108,7 +109,11 @@ public class Game {
 
     /** @return true si el jugador actual tiene alguna carta que puede jugar */
     public boolean hasPlayableCard() {
-        for (Card card : getCurrentPlayer().getHand()) {
+        Player currentPlayer = getCurrentPlayer();
+        if (currentPlayer.isEliminated()) {
+            return false;
+        }
+        for (Card card : currentPlayer.getHand()) {
             if (table.canPlay(card, card.getValue())) {
                 return true;
             }
@@ -126,13 +131,74 @@ public class Game {
         if (player != getCurrentPlayer() || !waitingToDraw) {
             throw new IllegalStateException("Debes jugar una carta en tu turno antes de tomar otra.");
         }
+        if (player.isEliminated()) {
+            throw new IllegalStateException("Un jugador eliminado no puede tomar cartas.");
+        }
 
         refillDeckIfEmpty();
         Card card = deck.draw();
         player.addCard(card);
         refillDeckIfEmpty();
+        advanceTurn();
+    }
+
+    /**
+     * Pasa el turno al siguiente jugador activo y elimina a quienes no tengan
+     * cartas jugables. Si solo queda un jugador, no se avanza el turno.
+     */
+    private void advanceTurn() {
         waitingToDraw = false;
-        currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        if (getActivePlayerCount() <= 1) {
+            return;
+        }
+        currentPlayerIndex = nextActivePlayerIndex(currentPlayerIndex);
+        eliminateCurrentPlayerIfNeeded();
+    }
+
+    /**
+     * Busca el siguiente jugador que siga en la partida.
+     *
+     * @param from índice desde el cual empezar a buscar
+     * @return índice del siguiente jugador activo
+     */
+    private int nextActivePlayerIndex(int from) {
+        int index = from;
+        do {
+            index = (index + 1) % players.size();
+        } while (players.get(index).isEliminated());
+        return index;
+    }
+
+    /**
+     * Elimina al jugador actual si no puede jugar y repite el proceso mientras
+     * el siguiente jugador también quede sin cartas jugables.
+     */
+    private void eliminateCurrentPlayerIfNeeded() {
+        while (getActivePlayerCount() > 1) {
+            Player currentPlayer = players.get(currentPlayerIndex);
+            if (currentPlayer.isEliminated()) {
+                currentPlayerIndex = nextActivePlayerIndex(currentPlayerIndex);
+                continue;
+            }
+            if (hasPlayableCard()) {
+                return;
+            }
+
+            currentPlayer.eliminate();
+            deck.addCardsToBottom(currentPlayer.clearHand());
+            currentPlayerIndex = nextActivePlayerIndex(currentPlayerIndex);
+        }
+    }
+
+    /** @return cantidad de jugadores que siguen en la partida */
+    public int getActivePlayerCount() {
+        int activePlayers = 0;
+        for (Player player : players) {
+            if (!player.isEliminated()) {
+                activePlayers++;
+            }
+        }
+        return activePlayers;
     }
 
     /** Baraja las cartas anteriores de la mesa cuando el mazo se agota. */

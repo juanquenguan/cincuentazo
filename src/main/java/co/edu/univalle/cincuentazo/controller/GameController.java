@@ -148,8 +148,11 @@ public class GameController {
      */
     private VBox createPlayerView(Player player, boolean faceUp) {
         VBox container = new VBox(6);
-        container.getChildren().add(new Label(
-                player.getName() + " (" + player.getHandSize() + " cartas)"));
+        String state = " (" + player.getHandSize() + " cartas)";
+        if (player.isEliminated()) {
+            state = " (eliminado)";
+        }
+        container.getChildren().add(new Label(player.getName() + state));
 
         HBox hand = new HBox(8);
         hand.getStyleClass().add("player-hand");
@@ -216,6 +219,9 @@ public class GameController {
     /** Programa un hilo para jugar o un segundo hilo para tomar una carta. */
     private void startMachineTurn() {
         if (game.getCurrentPlayer() == game.getHumanPlayer() || machineTask != null) {
+            return;
+        }
+        if (game.getCurrentPlayer().isEliminated() || game.getActivePlayerCount() <= 1) {
             return;
         }
         if (!game.isWaitingToDraw() && !game.hasPlayableCard()) {

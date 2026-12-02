@@ -4,6 +4,7 @@ import co.edu.univalle.cincuentazo.exception.InvalidPlayException;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -409,6 +410,140 @@ class GameTest {
         assertTrue(table.takePreviousCards().isEmpty());
         assertEquals(ace, table.getTopCard());
         assertEquals(10, table.getSum());
+    }
+
+    @Test
+    void playerWithoutPlayableCardsIsEliminatedAndItsCardsReturnToTheDeck() throws InvalidPlayException {
+        Game game = new Game(1, new Random(7));
+        Player human = game.getHumanPlayer();
+        Player machine = game.getPlayers().get(1);
+        raiseTableToFifty(game);
+
+        Card nine = new Card(Card.Suit.HEARTS, Card.Rank.NINE);
+        setHand(human, List.of(nine));
+        List<Card> machineCards = cardsWithValue(10, 4);
+        setHand(machine, machineCards);
+        int deckSizeBeforeTurn = game.getDeck().size();
+
+        game.playCard(human, nine, nine.getValue());
+        game.drawCard(human);
+
+        assertTrue(machine.isEliminated());
+        assertTrue(machine.getHand().isEmpty());
+        assertEquals(1, game.getActivePlayerCount());
+        assertEquals(human, game.getCurrentPlayer());
+        assertEquals(deckSizeBeforeTurn - 1 + machineCards.size(), game.getDeck().size());
+
+        List<Card> remainingDeck = game.getDeck().deal(game.getDeck().size());
+        assertTrue(remainingDeck.containsAll(machineCards));
+        Set<Card> lastCards = new HashSet<>(
+                remainingDeck.subList(remainingDeck.size() - machineCards.size(), remainingDeck.size()));
+        assertEquals(new HashSet<>(machineCards), lastCards);
+    }
+
+    @Test
+    void consecutiveEliminationsSkipPlayersWhenChoosingTheNextTurn() throws InvalidPlayException {
+        Game game = new Game(3, new Random(7));
+        Player human = game.getHumanPlayer();
+        Player machine1 = game.getPlayers().get(1);
+        Player machine2 = game.getPlayers().get(2);
+        Player machine3 = game.getPlayers().get(3);
+        raiseTableToFifty(game);
+
+        Card humanNine = new Card(Card.Suit.HEARTS, Card.Rank.NINE);
+        setHand(human, List.of(humanNine));
+        setHand(machine1, cardsWithValue(10, 4));
+        setHand(machine2, cardsWithValue(8, 4));
+        Card machine3Nine = new Card(Card.Suit.CLUBS, Card.Rank.NINE);
+        setHand(machine3, List.of(machine3Nine));
+        int deckSizeBeforeTurn = game.getDeck().size();
+
+        game.playCard(human, humanNine, humanNine.getValue());
+        game.drawCard(human);
+
+        assertTrue(machine1.isEliminated());
+        assertTrue(machine2.isEliminated());
+        assertFalse(machine3.isEliminated());
+        assertTrue(machine1.getHand().isEmpty());
+        assertTrue(machine2.getHand().isEmpty());
+        assertEquals(machine3, game.getCurrentPlayer());
+        assertEquals(2, game.getActivePlayerCount());
+        assertEquals(deckSizeBeforeTurn - 1 + 8, game.getDeck().size());
+
+        setHand(human, List.of(new Card(Card.Suit.DIAMONDS, Card.Rank.NINE)));
+        game.playCard(machine3, machine3Nine, machine3Nine.getValue());
+        game.drawCard(machine3);
+
+        assertEquals(human, game.getCurrentPlayer());
+    }
+
+    @Test
+    void humanWithoutPlayableCardsIsEliminatedAndTheMachineKeepsTheTurn() throws InvalidPlayException {
+        Game game = new Game(1, new Random(7));
+        Player human = game.getHumanPlayer();
+        Player machine = game.getPlayers().get(1);
+        raiseTableToFifty(game);
+
+        Card humanNine = new Card(Card.Suit.HEARTS, Card.Rank.NINE);
+        setHand(human, List.of(humanNine));
+        Card machineNine = new Card(Card.Suit.CLUBS, Card.Rank.NINE);
+        setHand(machine, List.of(machineNine));
+        int deckSizeBeforeTurns = game.getDeck().size();
+
+        game.playCard(human, humanNine, humanNine.getValue());
+        game.drawCard(human);
+
+        assertFalse(human.isEliminated());
+        assertEquals(machine, game.getCurrentPlayer());
+
+        setHand(human, cardsWithValue(10, 4));
+        game.playCard(machine, machineNine, machineNine.getValue());
+        game.drawCard(machine);
+
+        assertTrue(human.isEliminated());
+        assertTrue(human.getHand().isEmpty());
+        assertEquals(machine, game.getCurrentPlayer());
+        assertEquals(1, game.getActivePlayerCount());
+        assertEquals(deckSizeBeforeTurns - 2 + 4, game.getDeck().size());
+    }
+
+    private static void raiseTableToFifty(Game game) throws InvalidPlayException {
+        while (game.getTable().getSum() < Table.MAX_SUM) {
+            int remaining = Table.MAX_SUM - game.getTable().getSum();
+            int value = remaining >= 10 ? 10 : remaining >= 8 ? 8 : remaining;
+            game.getTable().playCard(new Card(Card.Suit.SPADES, rankForValue(value)), value);
+        }
+    }
+
+    private static void setHand(Player player, List<Card> cards) {
+        for (Card card : player.getHand()) {
+            player.removeCard(card);
+        }
+        player.addCards(cards);
+    }
+
+    private static List<Card> cardsWithValue(int value, int amount) {
+        List<Card> cards = new ArrayList<>(amount);
+        Card.Suit[] suits = Card.Suit.values();
+        for (int index = 0; index < amount; index++) {
+            cards.add(new Card(suits[index % suits.length], rankForValue(value)));
+        }
+        return cards;
+    }
+
+    private static Card.Rank rankForValue(int value) {
+        return switch (value) {
+            case 10 -> Card.Rank.TEN;
+            case 8 -> Card.Rank.EIGHT;
+            case 7 -> Card.Rank.SEVEN;
+            case 6 -> Card.Rank.SIX;
+            case 5 -> Card.Rank.FIVE;
+            case 4 -> Card.Rank.FOUR;
+            case 3 -> Card.Rank.THREE;
+            case 2 -> Card.Rank.TWO;
+            case 1 -> Card.Rank.ACE;
+            default -> throw new IllegalArgumentException("Valor sin rango asociado: " + value);
+        };
     }
 
     private static class CountingRandom extends Random {

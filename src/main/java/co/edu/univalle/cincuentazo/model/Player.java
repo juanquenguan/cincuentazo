@@ -9,6 +9,7 @@ public class Player {
 
     private final String name;
     private final List<Card> hand = new ArrayList<>();
+    private boolean eliminated;
 
     /**
      * Crea un jugador con nombre y mano vacía.
@@ -60,5 +61,26 @@ public class Player {
     /** @return cantidad de cartas en la mano */
     public int getHandSize() {
         return hand.size();
+    }
+
+    /**
+     * Retira todas las cartas de la mano para devolverlas al mazo.
+     *
+     * @return copia de las cartas que tenía el jugador
+     */
+    public List<Card> clearHand() {
+        List<Card> cards = List.copyOf(hand);
+        hand.clear();
+        return cards;
+    }
+
+    /** @return true si el jugador ya fue eliminado de la partida */
+    public boolean isEliminated() {
+        return eliminated;
+    }
+
+    /** Marca al jugador como eliminado; solo el modelo debe usar este método. */
+    void eliminate() {
+        eliminated = true;
     }
 }
