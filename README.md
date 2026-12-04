@@ -12,7 +12,7 @@ Implementar el juego de cartas **Cincuentazo** en JavaFX usando el patrón MVC: 
 
 ## Estado actual
 
-HU-1 a HU-6 implementadas. La pantalla inicial permite seleccionar 1, 2 o 3 jugadores máquina; al iniciar se crea una partida que reparte 4 cartas a cada jugador y coloca una carta boca arriba en la mesa. La pantalla de juego muestra la mano del humano boca arriba, las manos de las máquinas boca abajo, la carta inicial, la suma de la mesa y las cartas restantes del mazo. Los jugadores que no tienen una carta jugable son eliminados y sus cartas vuelven al mazo; cuando solo queda un jugador, la partida termina y se declara al ganador. **Volver al inicio** permite elegir otra configuración.
+La pantalla inicial permite seleccionar 1, 2 o 3 jugadores máquina; al iniciar se crea una partida que reparte 4 cartas a cada jugador y coloca una carta boca arriba en la mesa. La pantalla de juego muestra la mano del humano boca arriba, las manos de las máquinas boca abajo, la carta inicial, la suma de la mesa y las cartas restantes del mazo. Los jugadores que no tienen una carta jugable son eliminados y sus cartas vuelven al mazo; cuando solo queda un jugador, la partida termina y se declara al ganador. **Volver al inicio** permite elegir otra configuración.
 
 
 
@@ -68,11 +68,5 @@ src/test/java/co/edu/univalle/cincuentazo/model/
 ```
 
 Los paquetes `view`, `controller`, `exception` y las carpetas de recursos incluyen un `package-info.java` o `.gitkeep` para que Git conserve las carpetas vacías.
-
-## Convenciones de Git
-
-- `main` siempre funcional; cada persona trabaja en `feature/modelo` o `feature/vista`.
-- `pull` antes de empezar cada día; commits pequeños con mensajes claros.
-- Publicar el repo en GitHub y agregar al compañero como *Collaborator* (`Settings → Collaborators`).
 
 
